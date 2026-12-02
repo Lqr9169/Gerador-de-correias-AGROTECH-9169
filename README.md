@@ -1,8 +1,10 @@
-# Agrotech Gerador de Correia
+# Gerador de correias AGROTECH 9169
 
 Gerador de correias dentadas para impressão 3D em TPU, feito pela equipe **agrotech#9169** (FRC, Várzea Grande - MT).
 
 Roda direto no navegador, sem instalar nada.
+
+**Acesse:** https://lqr9169.github.io/Gerador-de-correias-AGROTECH-9169/
 
 ## O que ele faz
 
@@ -27,7 +29,7 @@ Os perfis dos dentes são aproximações dos padrões comerciais. Imprima a amos
 
 ## Como usar
 
-Abra a página publicada no GitHub Pages, informe as medidas e clique em **Baixar STL da correia**.
+Abra o [gerador](https://lqr9169.github.io/Gerador-de-correias-AGROTECH-9169/), informe as medidas e clique em **Baixar STL da correia**.
 
 Para rodar localmente, basta abrir o `index.html` no navegador.
 
