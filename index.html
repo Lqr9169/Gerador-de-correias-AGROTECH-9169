@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de correia TPU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: oficina da agrotech#9169, direto e técnico, em português simples
+   IDEA: folha de desenho técnico com carimbo, na identidade da equipe
+   PICTURE: a transmissão desenhada em escala real (polias + correia dentada) e o detalhe do dente
+   COLOUR and TYPE: verde-escuro #003609 e bege #E8DEAD da equipe, linhas verdes; Barlow Condensed + Barlow
+   LAYOUT: título curto, desenho grande em cima, controles e resultado lado a lado, dicas no rodapé */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbf8ee,#00230a);--ink:light-dark(#0f1f12,#efe7c4);--soft:light-dark(#55634f,#bdb692);
+ --line:light-dark(#2f7a3d,#8fc79a);--acc:light-dark(#003609,#E8DEAD);--accInk:light-dark(#E8DEAD,#003609);
+ --grid:light-dark(#e9dfb8,#0b3a14);--paper:light-dark(#f6efd6,#012b0b);
+ --card:light-dark(#f1e9cc,#062d0e);--pitch:light-dark(#000000,#ffffff);--bd:light-dark(#cdbf8a,#1e4a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.top{background:#003609;color:#E8DEAD}
+header.top .band{padding-block:clamp(22px,3.5vw,44px)}
+.mark{font:700 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;margin-bottom:10px}
+.hd{display:flex;align-items:center;gap:clamp(16px,3vw,32px)}
+.logo{width:clamp(76px,11vw,120px);height:auto;flex:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+header.top .sub{color:#d6cc9c}
+footer{background:#003609;color:#E8DEAD;font-size:15px}
+footer .band{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding-block:22px}
+footer b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:20px}
+main.band{padding-top:8px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--soft);margin:0;max-width:62ch}
+.sheet{border:2px solid var(--ink);background:
+ linear-gradient(var(--grid) 1px,transparent 1px) 0 0/20px 20px,
+ linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/20px 20px,var(--bg);
+ display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);margin-top:20px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#zoomBox{border-left:2px solid var(--ink)}
+.tag{position:absolute;left:12px;top:10px;font:600 13px Barlow,system-ui,sans-serif;color:var(--soft);background:var(--paper);padding:2px 6px}
+.stamp{grid-column:1/-1;border-top:2px solid var(--ink);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stamp div{padding:10px 14px;border-left:1px solid var(--ink)}.stamp div:first-child{border-left:0}
+.stamp small{display:block;color:var(--soft);font-size:13px}
+.stamp b{font:700 26px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap}
+.stamp .big b{color:var(--acc);font-size:34px}
+.work{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:28px}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+legend{font:700 22px "Barlow Condensed","Arial Narrow",sans-serif;margin-bottom:10px;padding:0}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+label span{font-weight:400;color:var(--soft);font-size:13px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
+input,select{border:1.5px solid var(--bd);background:var(--bg);color:var(--ink);padding:8px 10px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.full{grid-column:1/-1}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+.step button{border:1.5px solid var(--bd);background:var(--card);color:var(--ink);cursor:pointer;font-size:22px}
+.out{background:var(--card);border:1.5px solid var(--bd);border-radius:10px;padding:20px;display:grid;gap:12px;align-content:start}
+.copy{border-top:1px solid var(--bd);padding-top:12px;display:grid;gap:10px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ctxt{width:100%;height:120px;font:12px monospace;border:1.5px solid var(--bd);background:var(--bg);color:var(--ink)}
+.aval{background:var(--card);border:1.5px solid var(--bd);border-left:4px solid var(--acc);border-radius:8px;padding:14px 16px;display:grid;gap:8px}
+.aval p{margin:0}.avt{font:700 20px "Barlow Condensed","Arial Narrow",sans-serif}.avt2{font-size:14px;color:var(--soft)}
+#avStatus{font-size:16px}#avStatus b{white-space:nowrap}
+.st-ok{color:var(--acc);font-weight:600}
+.avops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.avops button{border:1.5px solid var(--bd);background:var(--bg);color:var(--ink);cursor:pointer;padding:8px 6px;line-height:1.25;display:grid;gap:2px;text-align:center}
+.avops button b{font:700 20px "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap}
+.avops button small{color:var(--soft);font-size:13px;white-space:nowrap}
+.avops button.sel{border-color:var(--acc);border-width:2.5px;background:var(--paper)}
+.avops button.best::after{content:"mais próxima";font-size:12px;font-weight:600;color:var(--acc)}
+@media(max-width:420px){.avops{grid-template-columns:1fr}}
+.out h2{color:var(--acc);font:700 22px "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+.btn{border:0;background:var(--acc);color:var(--accInk);font-weight:600;cursor:pointer;padding:10px 16px}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+#msg{min-height:1.5em;font-size:15px;margin:0}
+.warn{color:var(--acc);font-weight:600}
+.dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px}
+.dl dt{color:var(--soft)}.dl dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;align-items:start}
+.form{font-size:17px;background:var(--card);border-left:4px solid var(--acc);padding:12px 14px;margin:16px 0}
+.tab{width:100%;border-collapse:collapse;font-size:15px}
+.tab th{text-align:right;color:var(--soft);font-weight:600;border-bottom:2px solid var(--acc);padding:8px 10px;white-space:nowrap}
+.tab td{text-align:right;padding:10px;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tab th:first-child,.tab td:first-child{text-align:left}
+.tab tr.sel td{background:var(--card);font-weight:700;color:var(--acc)}
+@media(max-width:820px){.calc{grid-template-columns:1fr}}
+.tips{columns:2 280px;gap:32px;margin:0;padding-left:20px}.tips li{margin-bottom:8px;break-inside:avoid}
+h3{font:700 24px "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 12px}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:820px){.sheet{grid-template-columns:1fr}#zoomBox{border-left:0;border-top:2px solid var(--ink);min-height:220px}.work{grid-template-columns:1fr}}
+@media(max-width:600px){.stamp{grid-template-columns:repeat(2,minmax(0,1fr))}.stamp div:nth-child(3){border-left:0}.stamp div:nth-child(n+3){border-top:1px solid var(--ink)}fieldset{grid-template-columns:1fr}.fig{min-height:260px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="band">
+ <div class="hd"><img class="logo" src="logo.png" alt="Brasão da equipe agrotech#9169" width="120" height="120"><div>
+ <div class="mark">agrotech#9169</div>
+ <h1>Gerador de correia dentada em TPU</h1>
+ <p class="sub">Informe as polias e a distância entre os eixos. A página calcula a correia, desenha a transmissão e gera o STL para imprimir.</p>
+ </div></div>
+</div></header>
+<main class="band">
+
+ <section class="sheet" aria-label="Desenho da transmissão">
+  <div class="fig" id="mainBox"><span class="tag">Transmissão em escala</span><svg id="main" role="img" aria-label="Duas polias com a correia"></svg></div>
+  <div class="fig" id="zoomBox"><span class="tag">Detalhe do dente</span><svg id="zoom" role="img" aria-label="Perfil dos dentes da correia"></svg></div>
+  <div class="stamp">
+   <div class="big"><small>Correia</small><b id="sDentes">–</b></div>
+   <div><small>Comprimento</small><b id="sComp">–</b></div>
+   <div><small>Distância real entre eixos</small><b id="sDist">–</b></div>
+   <div><small>Largura</small><b id="sLarg">–</b></div>
+  </div>
+ </section>
+
+ <div class="work">
+  <form id="f" autocomplete="off">
+   <fieldset>
+    <legend>Medidas</legend>
+    <label class="full">Perfil da correia
+     <select id="perfil">
+      <option value="HTD5">HTD 5 mm (padrão FRC)</option>
+      <option value="HTD3">HTD 3 mm</option>
+      <option value="GT2">GT2 2 mm (impressora 3D)</option>
+      <option value="GT3">GT3 3 mm</option>
+      <option value="XL">XL 5,08 mm (1/5")</option>
+     </select></label>
+    <label class="full">Material<span id="matNote"></span>
+     <select id="mat">
+      <option value="85A">TPU 85A (macio)</option>
+      <option value="95A" selected>TPU 95A</option>
+      <option value="98A">TPU 98A</option>
+      <option value="65D">TPU 65D (rígido)</option>
+     </select></label>
+    <label>Dentes da polia 1<input id="z1" type="number" min="10" max="200" step="1" value="18"></label>
+    <label>Dentes da polia 2<input id="z2" type="number" min="10" max="200" step="1" value="36"></label>
+    <label class="full">Distância entre eixos desejada (mm)<span>Centro a centro das polias</span><input id="dist" type="number" min="10" step="0.001" value="120"></label>
+    <div class="full aval" aria-live="polite">
+     <p class="avt">Avaliação da distância</p>
+     <p id="avStatus"></p>
+     <p class="avt2">Distâncias ideais (correia fecha exata):</p>
+     <div id="avOps" class="avops"></div>
+    </div>
+    <label class="full">Dentes da correia<span>Calculado pela distância. Use − e + para ajustar a tensão.</span>
+     <div class="step"><button type="button" id="menos" aria-label="Menos um dente">−</button><input id="n" type="number" min="20" max="600" step="1"><button type="button" id="mais" aria-label="Mais um dente">+</button></div></label>
+    <label>Largura (mm)<input id="larg" type="number" min="3" max="60" step="0.5" value="15"></label>
+    <label>Espessura da base (mm)<span>Atrás dos dentes</span><input id="base" type="number" min="0.6" max="6" step="0.1" value="2"></label>
+    <label class="full">Folga do dente (mm)<span>Aumente se ficar justa na polia, diminua se pular dente</span><input id="folga" type="number" min="0" max="0.5" step="0.05" value="0.1"></label>
+   </fieldset>
+  </form>
+
+  <aside class="out">
+   <h2>Arquivo para imprimir</h2>
+   <dl class="dl">
+    <dt>Diâmetro primitivo polia 1</dt><dd id="d1">–</dd>
+    <dt>Diâmetro externo polia 1</dt><dd id="e1">–</dd>
+    <dt>Diâmetro primitivo polia 2</dt><dd id="d2">–</dd>
+    <dt>Diâmetro externo polia 2</dt><dd id="e2">–</dd>
+    <dt>Diâmetro externo do anel</dt><dd id="dext">–</dd>
+    <dt>Triângulos (aprox.)</dt><dd id="tris">–</dd>
+   </dl>
+   <button class="btn" id="baixar" type="button">Baixar STL da correia</button>
+   <button class="btn alt" id="teste" type="button">Baixar amostra de teste (3 mm)</button>
+   <p id="msg" role="status"></p>
+   <div class="copy">
+    <p class="note"><b>Download não funcionou?</b> Copie o modelo como texto, cole no Bloco de Notas e use Salvar como, com tipo "Todos os arquivos" e nome <code>correia.stl</code>.</p>
+    <div class="row2"><button class="btn alt" id="copiar" type="button">Copiar STL</button><button class="btn alt" id="copiarT" type="button">Copiar amostra</button></div>
+    <p id="cmsg" role="status" class="note"></p>
+    <textarea id="ctxt" readonly hidden aria-label="Texto do STL"></textarea>
+   </div>
+   <p class="note">Dependendo de onde a página está aberta, o STL baixa direto ou dentro de um .zip (extraia antes de usar). O anel já vem deitado na posição de impressão.</p>
+  </aside>
+ </div>
+</main>
+
+<section class="band" id="calc">
+ <h3>Calculadora de diâmetro da polia</h3>
+ <div class="calc">
+  <div>
+   <label>Número de dentes da polia<input id="zc" type="number" min="8" max="300" step="1" value="24"></label>
+   <p class="form"><b>Diâmetro primitivo</b> = dentes × passo ÷ π<br><b>Diâmetro externo</b> = primitivo − 2 × u</p>
+   <p class="note">O diâmetro primitivo passa pela linha dos cordões da correia e é o usado no cálculo de distância entre eixos e de relação de transmissão. O externo é o que você mede com o paquímetro na ponta dos dentes da polia. O valor u é a distância da linha primitiva até o fundo dos dentes da correia.</p>
+  </div>
+  <div class="scroll"><table class="tab">
+   <thead><tr><th>Perfil</th><th>Passo</th><th>u</th><th>Diâm. primitivo</th><th>Diâm. externo</th></tr></thead>
+   <tbody id="tabc"></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band">
+ <h3>Como imprimir em TPU</h3>
+ <ul class="tips">
+  <li>Imprima primeiro a amostra de 3 mm e teste o encaixe na polia. Ajuste a folga antes da peça final.</li>
+  <li>Ao trocar o material ou o perfil, a página ajusta sozinha a base e a folga. Você ainda pode mudar os valores à mão depois.</li>
+  <li>Quanto mais duro o TPU, menos a correia estica, mas mais ela sofre para dobrar em polia pequena.</li>
+  <li>Use 100% de preenchimento, 20 a 30 mm/s e retração baixa ou desligada. Extrusora direct drive ajuda muito.</li>
+  <li>Para reforçar, pause no meio da altura, enrole um fio de kevlar ou linha trançada em volta e continue a impressão.</li>
+  <li>Use em intake, esteira e mecanismos leves. Em tração e elevador, prefira correia comercial com cordões.</li>
+  <li>O perfil do dente é uma aproximação do padrão. Por isso a folga é ajustável.</li>
+  <li>XL (5,08 mm) e HTD 5 mm parecem iguais, mas não são compatíveis. Conte 10 dentes da polia com um paquímetro para confirmar.</li>
+ </ul>
+</section>
+
+<footer><div class="band"><span><b>agrotech#9169</b> · FRC · Várzea Grande, MT</span></div></footer>
+
+<script>
+{
+/*GEOM-START*/
+const PERFIS={
+ HTD5:{passo:5,h:2.06,rt:1.5,pld2:0.5715},
+ HTD3:{passo:3,h:1.17,rt:0.85,pld2:0.381},
+ GT2:{passo:2,h:0.75,rt:0.555,pld2:0.254},
+ GT3:{passo:3,h:1.14,rt:0.85,pld2:0.381},
+ XL:{passo:5.08,h:1.27,wb:2.57,ang:50,pld2:0.254,trap:true}};
+const TAU=2*Math.PI;
+
+function contorno(N,p,base,folga){
+ const Rp=N*p.passo/TAU,Rl=Rp-p.pld2,Rb=Rl+base,al=TAU/N,A=[],R=[];
+ const push=(a,r)=>{A.push(a);R.push(r)};
+ if(p.trap){
+  const h=p.h-folga,wb=p.wb-folga,wt=wb-2*h*Math.tan(p.ang/2*Math.PI/180);
+  if(wt<=0.1||!(wb/Rl<al*0.95)||h<=0) return null;
+  const L=[];const nF=6,nT=6;
+  for(let j=0;j<=nF;j++){const u=j/nF;L.push([-wb/2+u*(wb-wt)/2,Rl-u*h])}
+  for(let j=1;j<nT;j++) L.push([-wt/2+j*wt/nT,Rl-h]);
+  for(let j=nF;j>=0;j--){const u=j/nF;L.push([wb/2-u*(wb-wt)/2,Rl-u*h])}
+  const fe=Math.asin(wb/2/Rl),nL=6;
+  for(let k=0;k<N;k++){
+   const t=k*al,g=al/2-fe;
+   for(let j=0;j<nL;j++) push(t-al/2+j*g/nL,Rl);
+   for(const [x,r] of L) push(t+Math.asin(x/r),r);
+   for(let j=1;j<nL;j++) push(t+fe+j*g/nL,Rl);
+  }
+ }else{
+ const h=p.h-folga,rt=p.rt-folga/2,yc=Rl-h+rt;
+ const fe=Math.asin(rt/yc);
+ if(!(2*fe<al*0.95)||yc<=rt) return null;
+ const nL=6,nA=16;
+ const arc=f=>yc*Math.cos(f)-Math.sqrt(Math.max(0,rt*rt-(yc*Math.sin(f))**2));
+ for(let k=0;k<N;k++){
+  const t=k*al,g=al/2-fe;
+  for(let j=0;j<nL;j++) push(t-al/2+j*g/nL,Rl);
+  push(t-fe,Rl);
+  for(let j=0;j<=nA;j++){const f=-fe+j*2*fe/nA;push(t+f,arc(f))}
+  push(t+fe,Rl);
+  for(let j=1;j<nL;j++) push(t+fe+j*g/nL,Rl);
+ }
+ }
+ const B=A.filter((x,i)=>i===0||x!==A[i-1]);
+ return {A,R,B,Rb,Rl,Rp};
+}
+
+function malha(c,W){
+ const T=[];const P=(a,r,z)=>[r*Math.cos(a),r*Math.sin(a),z];
+ const I=c.A.map((a,i)=>[c.R[i]*Math.cos(a),c.R[i]*Math.sin(a)]);
+ const O=c.B.map(a=>[c.Rb*Math.cos(a),c.Rb*Math.sin(a)]);
+ const n=I.length,m=O.length;
+ const cap=(a,b,d)=>{
+  const cr=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]);
+  if(Math.abs(cr)<1e-12) return;
+  const bot=cr<0?[a,b,d]:[a,d,b];
+  T.push(bot.map(q=>[q[0],q[1],0]));
+  T.push([bot[0],bot[2],bot[1]].map(q=>[q[0],q[1],W]));
+ };
+ const G=[];for(let i=0;i<n;i++){if(i===0||c.A[i]!==c.A[i-1])G.push([]);G[G.length-1].push(i)}
+ for(let g=0;g<G.length;g++){
+  const g1=(g+1)%G.length,L=G[g],Rg=G[g1],last=L[L.length-1],first=Rg[0];
+  const Lc=L.filter(k=>c.R[k]>=c.R[last]).sort((u,v)=>c.R[v]-c.R[u]);
+  const Rc=Rg.filter(k=>c.R[k]>=c.R[first]).sort((u,v)=>c.R[u]-c.R[v]);
+  const P=[O[g],...Lc.map(k=>I[k]),...Rc.map(k=>I[k]),O[g1]];
+  const ap=Lc.length>1?Lc.length+1:Lc.length;
+  for(let t=1;t<P.length-1;t++) cap(P[ap],P[(ap+t)%P.length],P[(ap+t+1)%P.length]);
+ }
+ const wall=(L,inv)=>{for(let k=0;k<L.length;k++){
+  const a=L[k],b=L[(k+1)%L.length];
+  if(a[0]===b[0]&&a[1]===b[1]) continue;
+  const a0=[a[0],a[1],0],a1=[a[0],a[1],W],b0=[b[0],b[1],0],b1=[b[0],b[1],W];
+  if(!inv){T.push([a0,b0,b1],[a0,b1,a1])}else{T.push([a0,b1,b0],[a0,a1,b1])}
+ }};
+ wall(O,false);wall(I,true);
+ return T;
+}
+
+function stl(T){
+ const buf=new ArrayBuffer(84+50*T.length),dv=new DataView(buf);
+ dv.setUint32(80,T.length,true);let o=84;
+ for(const t of T){
+  const [a,b,c]=t,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+  let nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];
+  const l=Math.hypot(nx,ny,nz)||1;
+  for(const x of [nx/l,ny/l,nz/l,...a,...b,...c]){dv.setFloat32(o,x,true);o+=4}
+  o+=2;
+ }
+ return new Uint8Array(buf);
+}
+
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(d){let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zip(nome,dados){
+ const nm=new TextEncoder().encode(nome),crc=crc32(dados),sz=dados.length;
+ const loc=new Uint8Array(30+nm.length),lv=new DataView(loc.buffer);
+ lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,crc,true);
+ lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nm.length,true);loc.set(nm,30);
+ const cen=new Uint8Array(46+nm.length),cv=new DataView(cen.buffer);
+ cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(16,crc,true);
+ cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);cv.setUint16(28,nm.length,true);cv.setUint32(42,0,true);cen.set(nm,46);
+ const end=new Uint8Array(22),ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,1,true);ev.setUint16(10,1,true);
+ ev.setUint32(12,cen.length,true);ev.setUint32(16,loc.length+sz,true);
+ return new Blob([loc,dados,cen,end]);
+}
+
+function correiaLen(z1,z2,C,p){
+ const D1=z1*p/Math.PI,D2=z2*p/Math.PI;
+ return 2*C+Math.PI*(D1+D2)/2+(D1-D2)**2/(4*C);
+}
+function distPara(N,z1,z2,p){
+ const D1=z1*p/Math.PI,D2=z2*p/Math.PI,b=2*N*p-Math.PI*(D1+D2),d=b*b-8*(D1-D2)**2;
+ if(d<0||b<=0) return NaN;
+ const C=(b+Math.sqrt(d))/8;return C>(D1+D2)/2?C:NaN;
+}
+function stlTexto(T,nome){
+ const f=x=>x.toFixed(4),L=['solid '+nome];
+ for(const t of T){
+  const [a,b,c]=t,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+  let nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];const l=Math.hypot(nx,ny,nz)||1;
+  L.push(`facet normal ${f(nx/l)} ${f(ny/l)} ${f(nz/l)}`,'outer loop',...t.map(q=>`vertex ${f(q[0])} ${f(q[1])} ${f(q[2])}`),'endloop','endfacet');
+ }
+ L.push('endsolid '+nome);return L.join('\n');
+}
+/*GEOM-END*/
+
+const $=id=>document.getElementById(id);
+const ids=['mat','perfil','z1','z2','dist','n','larg','base','folga','zc'];
+try{const s=JSON.parse(localStorage.getItem('correia-tpu')||'{}');for(const k of ids) if(s[k]!=null) $(k).value=s[k]}catch(e){}
+const val=k=>parseFloat($(k).value);
+const fmt=(x,d=1)=>Number.isFinite(x)?x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const svgNS='http://www.w3.org/2000/svg';
+let st={};
+
+function autoN(){
+ const p=PERFIS[$('perfil').value].passo,L=correiaLen(val('z1'),val('z2'),val('dist'),p);
+ if(Number.isFinite(L)) $('n').value=Math.round(L/p);
+}
+function salvar(){try{const s={};for(const k of ids)s[k]=$(k).value;localStorage.setItem('correia-tpu',JSON.stringify(s))}catch(e){}}
+
+function atualizar(){
+ const pr=PERFIS[$('perfil').value],p=pr.passo,N=Math.round(val('n')),z1=val('z1'),z2=val('z2'),W=val('larg');
+ const C=distPara(N,z1,z2,p),c=contorno(N,pr,val('base'),val('folga'));
+ st={pr,p,N,z1,z2,W,C,c};
+ $('sDentes').textContent=N+' dentes';
+ $('sComp').textContent=fmt(N*p,p%1?1:0)+' mm';
+ $('sDist').textContent=Number.isFinite(C)?fmt(C,3)+' mm':'não fecha';
+ $('sLarg').textContent=fmt(W,1)+' mm';
+ $('d1').textContent=fmt(z1*p/Math.PI,2)+' mm';
+ $('d2').textContent=fmt(z2*p/Math.PI,2)+' mm';
+ $('e1').textContent=fmt(z1*p/Math.PI-2*pr.pld2,2)+' mm';
+ $('e2').textContent=fmt(z2*p/Math.PI-2*pr.pld2,2)+' mm';
+ $('dext').textContent=c?fmt(2*c.Rb,1)+' mm':'–';
+ $('tris').textContent=c?(c.A.length*4+c.B.length*4).toLocaleString('pt-BR'):'–';
+ const ok=!!c&&W>0&&N>0;
+ $('baixar').disabled=$('teste').disabled=$('copiar').disabled=$('copiarT').disabled=!ok;
+ const m=$('msg');m.className='';
+ if(!c){m.className='warn';m.textContent='Correia pequena demais para esse perfil. Aumente o número de dentes.'}
+ else if(!Number.isFinite(C)){m.className='warn';m.textContent='Com esse número de dentes a correia não abraça as duas polias. Aumente os dentes.'}
+ else if($('mat').value==='65D'&&Math.min(z1,z2)<MINZ[$('perfil').value]){m.className='warn';m.textContent='Com TPU 65D, use polias de pelo menos '+MINZ[$('perfil').value]+' dentes neste perfil. Em polia menor a correia tende a trincar entre os dentes.'}
+ else m.textContent='';
+ notaMat();avaliar();desenhar();tabela();salvar();
+}
+
+const BASE={HTD5:2,HTD3:1.4,GT2:1.2,GT3:1.4,XL:1.6};
+const MAT={
+ '85A':{f:1.15,folga:0.05,txt:'Bem flexível, abraça polias pequenas, mas estica mais. Bom para esteiras leves.'},
+ '95A':{f:1,folga:0.10,txt:'Equilíbrio entre flexibilidade e resistência. Melhor ponto de partida.'},
+ '98A':{f:0.9,folga:0.12,txt:'Estica menos que o 95A e ainda dobra bem. Bom para intake.'},
+ '65D':{f:0.7,folga:0.18,txt:'Quase não estica, mas é rígido para dobrar: base mais fina, folga maior e polias não muito pequenas.'}};
+const MINZ={HTD5:18,XL:18,HTD3:20,GT3:20,GT2:20};
+function aplicarMat(){
+ const m=MAT[$('mat').value],pf=$('perfil').value;
+ $('base').value=(Math.round(BASE[pf]*m.f*10)/10).toFixed(1);
+ $('folga').value=m.folga.toFixed(2);
+}
+function notaMat(){$('matNote').textContent=MAT[$('mat').value].txt}
+function avaliar(){
+ const {p,z1,z2,N}=st,Cd=val('dist'),Ld=correiaLen(z1,z2,Cd,p),S=$('avStatus'),O=$('avOps');
+ if(!(Cd>0)||!Number.isFinite(Ld)){S.textContent='Informe a distância desejada.';O.innerHTML='';return}
+ const r=Math.round(Ld/p),cand=[r-1,r,r+1].filter(k=>k>=20);
+ const op=cand.map(k=>({k,C:distPara(k,z1,z2,p)})).filter(o=>Number.isFinite(o.C));
+ const best=op.reduce((a,o)=>!a||Math.abs(o.C-Cd)<Math.abs(a.C-Cd)?o:a,null);
+ const sg=x=>(Math.abs(x)<0.0005?'±':x>0?'+':'−')+fmt(Math.abs(x),3);
+ O.innerHTML=op.map(o=>`<button type="button" data-n="${o.k}" class="${o.k===N?'sel ':''}${best&&o.k===best.k?'best':''}"><b>${fmt(o.C,3)} mm</b><small>${o.k} dentes · ${sg(o.C-Cd)} mm</small></button>`).join('');
+ const dL=N*p-Ld,Ci=distPara(N,z1,z2,p);
+ if(!Number.isFinite(Ci)){S.innerHTML='<span class="warn">Com '+N+' dentes a correia não fecha nas duas polias.</span>';return}
+ if(Math.abs(Ci-Cd)<0.0005) S.innerHTML='<span class="st-ok">Perfeita.</span> Com '+N+' dentes a correia fecha exata em <b>'+fmt(Ci,3)+' mm</b>.';
+ else S.innerHTML=(dL>0?'<span class="warn">Frouxa.</span> Com '+N+' dentes, nessa distância sobram <b>'+fmt(dL,3)+' mm</b> de correia.'
+  :'<span class="warn">Apertada.</span> Com '+N+' dentes, nessa distância faltam <b>'+fmt(-dL,3)+' mm</b> de correia.')
+  +' Para ficar perfeita, coloque os eixos a <b>'+fmt(Ci,3)+' mm</b> ('+sg(Ci-Cd)+' mm) ou escolha outra opção abaixo.';
+}
+const NOMES={HTD5:'HTD 5 mm',HTD3:'HTD 3 mm',GT2:'GT2 2 mm',GT3:'GT3 3 mm',XL:'XL 5,08 mm'};
+function tabela(){
+ const z=Math.round(val('zc')),sel=$('perfil').value;
+ $('tabc').innerHTML=Object.keys(PERFIS).map(k=>{const q=PERFIS[k],dp=z*q.passo/Math.PI;
+  return `<tr class="${k===sel?'sel':''}"><td>${NOMES[k]}</td><td>${fmt(q.passo,2)} mm</td><td>${fmt(q.pld2,3)} mm</td><td>${Number.isFinite(dp)?fmt(dp,2)+' mm':'–'}</td><td>${Number.isFinite(dp)?fmt(dp-2*q.pld2,2)+' mm':'–'}</td></tr>`}).join('');
+}
+function desenhar(){
+ const s=$('main'),z=$('zoom'),{p,z1,z2,C,c,N}=st;
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink'),ln=css.getPropertyValue('--line'),acc=css.getPropertyValue('--acc'),soft=css.getPropertyValue('--soft');
+ {const W=s.clientWidth,H=s.clientHeight;
+  if(!Number.isFinite(C)){s.innerHTML='';}
+  else{
+   const r1=z1*p/TAU,r2=z2*p/TAU,th=Math.acos(Math.max(-1,Math.min(1,(r1-r2)/C)));
+   const spanW=r1+C+r2+8,spanH=2*Math.max(r1,r2)+8,k=Math.min((W-40)/spanW,(H-70)/spanH);
+   const ox=20+(W-40-spanW*k)/2+(r1+4)*k,oy=H/2+10;
+   const X=x=>ox+x*k,Y=y=>oy+y*k;
+   const ct=Math.cos(th),sn=Math.sin(th);
+   const pu1=[X(r1*ct),Y(-r1*sn)],pu2=[X(C+r2*ct),Y(-r2*sn)],pl2=[X(C+r2*ct),Y(r2*sn)],pl1=[X(r1*ct),Y(r1*sn)];
+   const lg2=th>Math.PI/2?1:0,lg1=th<Math.PI/2?1:0;
+   const path=`M${pu1}L${pu2}A${r2*k},${r2*k} 0 ${lg2} 1 ${pl2}L${pl1}A${r1*k},${r1*k} 0 ${lg1} 1 ${pu1}Z`;
+   const bw=Math.max(3,(c?c.Rb-c.Rl:2)*k*1.6),dash=Math.max(1,p*k/2);
+   const pol=(x,r,zz)=>`<circle cx="${X(x)}" cy="${Y(0)}" r="${r*k}" fill="none" stroke="${ln}" stroke-width="1.5"/>
+    <circle cx="${X(x)}" cy="${Y(0)}" r="${Math.max(3,r*k*0.12)}" fill="${ln}"/>
+    <line x1="${X(x)-r*k-10}" y1="${Y(0)}" x2="${X(x)+r*k+10}" y2="${Y(0)}" stroke="${soft}" stroke-dasharray="8 4 2 4"/>
+    <line x1="${X(x)}" y1="${Y(0)-r*k-10}" x2="${X(x)}" y2="${Y(0)+r*k+10}" stroke="${soft}" stroke-dasharray="8 4 2 4"/>
+    <text x="${X(x)}" y="${Y(0)+r*k+28}" text-anchor="middle" font-size="14" font-weight="600" fill="${ink}">${zz}T</text>`;
+   const dy=Y(-Math.max(r1,r2))-26;
+   s.innerHTML=pol(0,r1,z1)+pol(C,r2,z2)+
+    `<path d="${path}" fill="none" stroke="${acc}" stroke-width="${bw}" stroke-linejoin="round"/>
+     <path d="${path}" fill="none" stroke="${css.getPropertyValue('--accInk')}" stroke-opacity=".55" stroke-width="${bw*0.45}" stroke-dasharray="${dash} ${dash}"/>
+     <line x1="${X(0)}" y1="${dy}" x2="${X(C)}" y2="${dy}" stroke="${ink}" stroke-width="1"/>
+     <line x1="${X(0)}" y1="${dy-6}" x2="${X(0)}" y2="${dy+6}" stroke="${ink}"/><line x1="${X(C)}" y1="${dy-6}" x2="${X(C)}" y2="${dy+6}" stroke="${ink}"/>
+     <text x="${(X(0)+X(C))/2}" y="${dy-6}" text-anchor="middle" font-size="14" font-weight="600" fill="${ink}">${fmt(C,3)} mm</text>`;
+  }}
+ {const W=z.clientWidth,H=z.clientHeight;
+  if(!c){z.innerHTML='';return}
+  const al=TAU/N,mid=Math.PI/2,win=2.2*al,k=Math.min((W-30)/(2*c.Rl*Math.sin(win)),(H-60)/(c.Rb-c.Rl+3)) ;
+  const cx=W/2,top=Math.max(34,(H-30-(c.Rb-c.Rl+st.pr.h+1)*k)/2);
+  const tx=(a,r)=>[cx+(r*Math.cos(a))*k,top+(c.Rb-r*Math.sin(a))*k];
+  const inner=[];for(let i=0;i<c.A.length;i++){if(Math.abs(c.A[i]-mid)<win)inner.push(tx(c.A[i],c.R[i]))}
+  const outer=[];for(let a=mid+win;a>=mid-win;a-=win/60)outer.push(tx(a,c.Rb));
+  const shape=[...outer,...inner].map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' ');
+  const yp=tx(mid,c.Rp)[1];
+  z.innerHTML=`<polygon points="${shape}" fill="${acc}" fill-opacity=".55" stroke="${ink}" stroke-width="1.5"/>
+   <line x1="10" x2="${W-10}" y1="${yp}" y2="${yp}" stroke="${css.getPropertyValue('--pitch')}" stroke-width="2" stroke-dasharray="10 4 2 4"/>
+   <text x="12" y="${H-14}" font-size="13" fill="${soft}"><tspan fill="${css.getPropertyValue('--pitch')}" font-weight="700">— · linha primitiva</tspan> · passo ${fmt(p,p%1?2:0)} mm · dente ${fmt(st.pr.h-val('folga'),2)} mm</text>`;
+ }
+}
+
+async function baixar(teste){
+ const m=$('msg');const {c,W,N,pr}=st;if(!c)return;
+ const larg=teste?3:W,perf=$('perfil').value;
+ m.className='';m.textContent='Gerando o modelo…';
+ const nome=`correia_${perf}_${N}T_${Math.round(N*pr.passo)}mm_${teste?'TESTE_3':String(larg).replace('.',',')}mm`;
+ const dados=stl(malha(c,larg));
+ const z=zip(nome+'.stl',dados);
+ let dl=null;
+ if(window.claude&&typeof window.claude.use==='function'){try{dl=await window.claude.use('downloads')}catch(e){}}
+ if(!dl){
+  try{const url=URL.createObjectURL(new Blob([dados],{type:'model/stl'})),a=document.createElement('a');
+   a.href=url;a.download=nome+'.stl';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+   m.textContent='Pronto: '+nome+'.stl ('+(dados.length/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB).'}
+  catch(e){m.className='warn';m.textContent='Não foi possível baixar aqui. Use o botão Copiar STL abaixo.'}
+  return;
+ }
+ try{await dl.save({filename:nome+'.zip',data:z});m.textContent='Pronto: '+nome+'.zip ('+(dados.length/1024/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB de STL).'}
+ catch(e){m.className=e&&e.code==='declined'?'':'warn';m.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível salvar o arquivo aqui ('+(e&&e.code||'erro')+'). Use o botão Copiar STL abaixo.'}
+}
+
+$('perfil').addEventListener('input',()=>{aplicarMat();autoN();atualizar()});
+$('mat').addEventListener('input',()=>{aplicarMat();atualizar()});
+async function copiar(teste){
+ const {c,W,N,pr}=st,m=$('cmsg'),ta=$('ctxt');if(!c)return;
+ const nome=`correia_${$('perfil').value}_${N}T_${teste?'teste':Math.round(N*pr.passo)+'mm'}`;
+ const txt=stlTexto(malha(c,teste?3:W),nome);
+ try{await navigator.clipboard.writeText(txt);ta.hidden=true;
+  m.textContent='Copiado ('+(txt.length/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})+' MB de texto). Cole no Bloco de Notas e salve como '+nome+'.stl'}
+ catch(e){ta.hidden=false;ta.value=txt;ta.focus();ta.select();
+  m.textContent='O navegador não deixou copiar sozinho. O texto está selecionado na caixa abaixo: aperte Ctrl+C (ou Cmd+C) e cole no Bloco de Notas.'}
+}
+$('copiar').addEventListener('click',()=>copiar(false));
+$('copiarT').addEventListener('click',()=>copiar(true));
+for(const k of ['z1','z2','dist']) $(k).addEventListener('input',()=>{autoN();atualizar()});
+$('avOps').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b){$('n').value=b.dataset.n;atualizar()}});
+$('zc').addEventListener('input',()=>{tabela();salvar()});
+for(const k of ['n','larg','base','folga']) $(k).addEventListener('input',atualizar);
+$('menos').addEventListener('click',()=>{$('n').value=Math.max(20,val('n')-1);atualizar()});
+$('mais').addEventListener('click',()=>{$('n').value=val('n')+1;atualizar()});
+$('baixar').addEventListener('click',()=>baixar(false));
+$('teste').addEventListener('click',()=>baixar(true));
+$('f').addEventListener('submit',e=>e.preventDefault());
+const ro=new ResizeObserver(desenhar);ro.observe($('mainBox'));ro.observe($('zoomBox'));
+if(!$('n').value) autoN();
+atualizar();
+}
+</script>
+</body>
+</html>
